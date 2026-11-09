@@ -8,7 +8,8 @@
 import { execSync } from "child_process";
 import path from "path";
 
-const SUCRASE_NODE = path.join("node_modules", "sucrase", "bin", "sucrase-node");
+const ROOT_DIR = __dirname;
+const SUCRASE_NODE = path.join(ROOT_DIR, "node_modules", "sucrase", "bin", "sucrase-node");
 
 const testFiles = [
   "src/utils/__tests__/grammar.test.ts",
@@ -16,7 +17,7 @@ const testFiles = [
   "src/services/spatialAwareness/__tests__/spatialAwareness.test.ts",
   "src/services/objectDetection/__tests__/imagePreprocessing.test.ts",
   "src/services/camera/__tests__/cameraService.test.ts",
-];
+].map((file) => path.join(ROOT_DIR, file));
 
 let totalPassed = 0;
 let totalFailed = 0;

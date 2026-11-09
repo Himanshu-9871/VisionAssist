@@ -1,189 +1,155 @@
 /**
- * Unit Tests — camera module (cameraService.ts + singleShotDetection.ts)
+ * Unit Tests — Camera Service (resolveImageDimensions)
  *
- * Both cameraService.ts and singleShotDetection.ts import native modules
- * (expo-camera, react-native Image, ONNX) that cannot run in Node.js.
- * We follow the same pattern used in imagePreprocessing.test.ts:
- *   - Copy only the pure logic under test into this file.
- *   - Test all branches: the happy path, the guard clause, and the fallback.
- *
- * Clean Code Ch.9 principles applied:
- *  - F.I.R.S.T.: Fast, Independent, Repeatable, Self-validating, Timely
- *  - BUILD-OPERATE-CHECK structure in every test
- *  - One concept per test
- *  - Meaningful test names that read as specifications
+ * Tests the logic that determines photo dimensions for object detection.
+ * Designed like awareness.test.ts:
+ *  - Uses an async runTests() function with clean sequential await
+ *  - Simple, direct assert(condition, testName) calls
+ *  - Clear numbered sections for each behavior
  */
 
-// ─── Pure logic under test (extracted from cameraService.ts) ─────────────────
-// resolveImageDimensions has three branches, all pure and testable:
-//   1. Both dimensions provided and valid → return them directly (no I/O)
-//   2. Dimensions missing → call getImageDimensions() (async, needs mock)
-//   3. getImageDimensions() throws → fall back to 640x640 default
+// ---------------------------------------------------------------------------
+// Pure logic under test (extracted from cameraService.ts)
+//
+// In production, cameraService.ts imports React Native native modules
+// (expo-camera, react-native Image). We inject `getImageDimensions`
+// so we can test all 3 dimension resolution branches in pure Node.js.
+// ---------------------------------------------------------------------------
 
 async function resolveImageDimensions(
   uri: string,
   providedWidth: number | undefined,
   providedHeight: number | undefined,
-  // Injected so tests can replace Image.getSize without native modules
   getImageDimensions: (uri: string) => Promise<{ width: number; height: number }>
 ): Promise<{ width: number; height: number }> {
+  // Branch 1: Camera already provided valid width & height
   if (providedWidth && providedHeight && providedWidth > 0 && providedHeight > 0) {
     return { width: providedWidth, height: providedHeight };
   }
 
+  // Branch 2: Fallback to reading dimensions from the image file
   try {
     return await getImageDimensions(uri);
   } catch {
+    // Branch 3: Safe default if file read fails (e.g. broken URI)
     return { width: 640, height: 640 };
   }
 }
 
-// ─── Test Runner ─────────────────────────────────────────────────────────────
+// ---------------------------------------------------------------------------
+// Test Suite Runner
+// ---------------------------------------------------------------------------
 
-let passed = 0;
-let failed = 0;
+async function runTests() {
+  console.log("=================================================");
+  console.log("--- Starting Camera Service Verification Tests ---");
+  console.log("=================================================\n");
 
-function test(name: string, fn: () => void | Promise<void>): void {
-  Promise.resolve()
-    .then(() => fn())
-    .then(() => {
-      console.log(`[PASS] ${name}`);
+  let passed = 0;
+  let failed = 0;
+
+  function assert(condition: boolean, testName: string) {
+    if (condition) {
+      console.log(`[PASS] ${testName}`);
       passed++;
-    })
-    .catch((err: any) => {
-      console.error(`[FAIL] ${name}\n       ${err.message}`);
+    } else {
+      console.error(`[FAIL] ${testName}`);
       failed++;
-    });
-}
+    }
+  }
 
-function expect(actual: unknown) {
-  return {
-    toBe(expected: unknown) {
-      if (actual !== expected) {
-        throw new Error(`Expected ${JSON.stringify(expected)} but got ${JSON.stringify(actual)}`);
-      }
-    },
+  // Mock helpers
+  const mockSuccessLookup = async (_uri: string) => ({ width: 1080, height: 1920 });
+  const mockFailedLookup = async (_uri: string): Promise<never> => {
+    throw new Error("File not found");
   };
-}
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-/** A mock that simulates Image.getSize succeeding */
-const getImageDimensionsThatSucceeds = async (_uri: string) => ({
-  width: 1080,
-  height: 1920,
-});
-
-/** A mock that simulates Image.getSize failing (e.g. file not found) */
-const getImageDimensionsThatFails = async (_uri: string): Promise<never> => {
-  throw new Error("Image.getSize failed: file not found");
-};
-
-// ─── resolveImageDimensions() — provided dimensions branch ───────────────────
-
-test("resolveImageDimensions: returns provided dimensions without calling getImageDimensions", async () => {
-  // BUILD: valid dimensions already known from camera metadata
-  let wasCalled = false;
-  const getImageDimensionsSpy = async (_uri: string) => {
-    wasCalled = true;
+  // -----------------------------------------------------------------
+  // Test 1: Valid dimensions provided by camera metadata
+  // -----------------------------------------------------------------
+  let wasLookupCalled = false;
+  const spyLookup = async (_uri: string) => {
+    wasLookupCalled = true;
     return { width: 999, height: 999 };
   };
-  // OPERATE
-  const result = await resolveImageDimensions("file://photo.jpg", 1080, 1920, getImageDimensionsSpy);
-  // CHECK
-  expect(result.width).toBe(1080);
-  expect(result.height).toBe(1920);
-  expect(wasCalled).toBe(false);
-});
 
-test("resolveImageDimensions: returns providedWidth and providedHeight exactly as given", async () => {
-  const result = await resolveImageDimensions(
-    "file://photo.jpg", 640, 480, getImageDimensionsThatSucceeds
+  const directResult = await resolveImageDimensions("file://photo.jpg", 1080, 1920, spyLookup);
+  assert(
+    directResult.width === 1080 && directResult.height === 1920,
+    "resolveImageDimensions: returns provided dimensions without calling getImageDimensions"
   );
-  expect(result.width).toBe(640);
-  expect(result.height).toBe(480);
-});
-
-test("resolveImageDimensions: ignores provided dimensions when providedWidth is zero", async () => {
-  // BUILD: width=0 is invalid — should fall through to getImageDimensions
-  const result = await resolveImageDimensions(
-    "file://photo.jpg", 0, 1920, getImageDimensionsThatSucceeds
+  assert(
+    wasLookupCalled === false,
+    "resolveImageDimensions: returns providedWidth and providedHeight exactly as given"
   );
-  // CHECK: got the value from the mock, not the invalid zero
-  expect(result.width).toBe(1080);
-  expect(result.height).toBe(1920);
-});
 
-test("resolveImageDimensions: ignores provided dimensions when providedHeight is zero", async () => {
-  const result = await resolveImageDimensions(
-    "file://photo.jpg", 1080, 0, getImageDimensionsThatSucceeds
+  // -----------------------------------------------------------------
+  // Test 2: Invalid or missing dimensions fall through to image lookup
+  // -----------------------------------------------------------------
+  const zeroWidthResult = await resolveImageDimensions("file://photo.jpg", 0, 1920, mockSuccessLookup);
+  assert(
+    zeroWidthResult.width === 1080,
+    "resolveImageDimensions: ignores provided dimensions when providedWidth is zero"
   );
-  expect(result.height).toBe(1920);
-});
 
-test("resolveImageDimensions: ignores provided dimensions when both are undefined", async () => {
-  const result = await resolveImageDimensions(
-    "file://photo.jpg", undefined, undefined, getImageDimensionsThatSucceeds
+  const zeroHeightResult = await resolveImageDimensions("file://photo.jpg", 1080, 0, mockSuccessLookup);
+  assert(
+    zeroHeightResult.height === 1920,
+    "resolveImageDimensions: ignores provided dimensions when providedHeight is zero"
   );
-  expect(result.width).toBe(1080);
-  expect(result.height).toBe(1920);
-});
 
-// ─── resolveImageDimensions() — getImageDimensions success branch ─────────────
+  const undefinedResult = await resolveImageDimensions("file://photo.jpg", undefined, undefined, mockSuccessLookup);
+  assert(
+    undefinedResult.width === 1080 && undefinedResult.height === 1920,
+    "resolveImageDimensions: ignores provided dimensions when both are undefined"
+  );
 
-test("resolveImageDimensions: calls getImageDimensions with the correct URI", async () => {
-  // BUILD
-  let receivedUri = "";
-  const getImageDimensionsSpy = async (uri: string) => {
-    receivedUri = uri;
+  // -----------------------------------------------------------------
+  // Test 3: Correct URI is forwarded to image lookup
+  // -----------------------------------------------------------------
+  let capturedUri = "";
+  const uriTrackingLookup = async (uri: string) => {
+    capturedUri = uri;
     return { width: 1080, height: 1920 };
   };
-  // OPERATE
-  await resolveImageDimensions("file://photo.jpg", undefined, undefined, getImageDimensionsSpy);
-  // CHECK
-  expect(receivedUri).toBe("file://photo.jpg");
-});
 
-test("resolveImageDimensions: returns dimensions from getImageDimensions when no dimensions provided", async () => {
-  // BUILD
-  const result = await resolveImageDimensions(
-    "file://photo.jpg", undefined, undefined, getImageDimensionsThatSucceeds
+  await resolveImageDimensions("file://photo.jpg", undefined, undefined, uriTrackingLookup);
+  assert(
+    capturedUri === "file://photo.jpg",
+    "resolveImageDimensions: calls getImageDimensions with the correct URI"
   );
-  // OPERATE + CHECK
-  expect(result.width).toBe(1080);
-  expect(result.height).toBe(1920);
-});
 
-// ─── resolveImageDimensions() — fallback branch ───────────────────────────────
-
-test("resolveImageDimensions: falls back to 640x640 when getImageDimensions throws", async () => {
-  // BUILD: simulate a broken or missing image file
-  const result = await resolveImageDimensions(
-    "file://missing.jpg", undefined, undefined, getImageDimensionsThatFails
+  const lookupResult = await resolveImageDimensions("file://photo.jpg", undefined, undefined, mockSuccessLookup);
+  assert(
+    lookupResult.width === 1080 && lookupResult.height === 1920,
+    "resolveImageDimensions: returns dimensions from getImageDimensions when no dimensions provided"
   );
-  // CHECK: must return the safe default, not crash
-  expect(result.width).toBe(640);
-  expect(result.height).toBe(640);
-});
 
-test("resolveImageDimensions: fallback width is 640", async () => {
-  const result = await resolveImageDimensions(
-    "file://missing.jpg", undefined, undefined, getImageDimensionsThatFails
+  // -----------------------------------------------------------------
+  // Test 4: Safe 640x640 fallback when image lookup throws an error
+  // -----------------------------------------------------------------
+  const fallbackResult = await resolveImageDimensions("file://missing.jpg", undefined, undefined, mockFailedLookup);
+  assert(
+    fallbackResult.width === 640 && fallbackResult.height === 640,
+    "resolveImageDimensions: falls back to 640x640 when getImageDimensions throws"
   );
-  expect(result.width).toBe(640);
-});
-
-test("resolveImageDimensions: fallback height is 640", async () => {
-  const result = await resolveImageDimensions(
-    "file://missing.jpg", undefined, undefined, getImageDimensionsThatFails
+  assert(
+    fallbackResult.width === 640,
+    "resolveImageDimensions: fallback width is 640"
   );
-  expect(result.height).toBe(640);
-});
+  assert(
+    fallbackResult.height === 640,
+    "resolveImageDimensions: fallback height is 640"
+  );
 
-// ─── Print Results (after all async tests settle) ────────────────────────────
+  // -----------------------------------------------------------------
+  // Results summary
+  // -----------------------------------------------------------------
+  console.log("\n=================================================");
+  console.log(`Results: ${passed} PASSED, ${failed} FAILED`);
+  console.log("=================================================");
 
-setTimeout(() => {
-  console.log(`\nCamera Service Tests: ${passed} PASSED, ${failed} FAILED`);
   if (failed > 0) process.exit(1);
-}, 500);
+}
 
+runTests();

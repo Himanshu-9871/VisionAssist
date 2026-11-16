@@ -1,19 +1,3 @@
-/**
- * Unit Tests — parseDetections & remapCoordinatesToOriginalDimensions
- *
- * These two functions from imagePreprocessing.ts are pure math — no camera,
- * no ONNX model, no network. However, imagePreprocessing.ts also imports
- * expo-asset and onnxruntime-react-native at the top, which crash in a plain
- * Node.js environment. The standard fix (used throughout this project) is to
- * copy only the pure function logic here so we can run it without the native runtime.
- *
- * Nothing in the production code changes — this file only tests behaviour.
- *
- * Clean Code Ch.9 principles applied:
- *  - F.I.R.S.T.: Fast (no I/O), Independent, Repeatable, Self-validating
- *  - BUILD-OPERATE-CHECK: each test is in three named sections
- *  - One concept per test: confidence filtering, coordinate math, guard clauses
- */
 
 import { COCO_CLASSES } from "../cocoClasses";
 import type { Detection } from "../../../shared/types";

@@ -1,16 +1,3 @@
-/**
- * Unit Tests — spatialAwarenessService.ts
- *
- * Tests the pipeline that converts raw bounding boxes into spoken descriptions.
- * This is the most user-facing logic in the app — a bug here directly produces
- * wrong or confusing speech for a visually-impaired user.
- *
- * Clean Code Ch.9 principles applied:
- *  - F.I.R.S.T.: all tests are deterministic, no I/O, no timers
- *  - BUILD-OPERATE-CHECK structure in every test
- *  - One concept per test: each test name is a complete specification sentence
- *  - Meaningful names: variables describe what they represent, not how they are made
- */
 
 import {
   classifyHorizontalPosition,

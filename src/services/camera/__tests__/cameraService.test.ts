@@ -1,20 +1,3 @@
-/**
- * Unit Tests — Camera Service (resolveImageDimensions)
- *
- * Tests the logic that determines photo dimensions for object detection.
- * Designed like awareness.test.ts:
- *  - Uses an async runTests() function with clean sequential await
- *  - Simple, direct assert(condition, testName) calls
- *  - Clear numbered sections for each behavior
- */
-
-// ---------------------------------------------------------------------------
-// Pure logic under test (extracted from cameraService.ts)
-//
-// In production, cameraService.ts imports React Native native modules
-// (expo-camera, react-native Image). We inject `getImageDimensions`
-// so we can test all 3 dimension resolution branches in pure Node.js.
-// ---------------------------------------------------------------------------
 
 async function resolveImageDimensions(
   uri: string,

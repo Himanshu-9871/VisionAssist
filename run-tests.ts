@@ -28,7 +28,7 @@ console.log("  VisionAssist — Test Runner");
 console.log("=".repeat(60));
 
 for (const file of testFiles) {
-  const suiteName = file.split("/").pop()!.replace(".test.ts", "");
+  const suiteName = path.basename(file, ".test.ts");
   console.log(`\n▶  Running: ${suiteName}`);
   console.log("-".repeat(60));
 

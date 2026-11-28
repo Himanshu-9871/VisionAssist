@@ -1,4 +1,5 @@
 
+
 import {
   classifyHorizontalPosition,
   analyzeSpatialDetections,
@@ -211,7 +212,7 @@ test("generateSpokenDescription: groups two objects of the same class in the sam
 
 test("generateSpokenDescription: orders announcements LEFT before CENTER before RIGHT", () => {
   // BUILD: one object in each region
-  const leftObject  = makeDetection("person", 50, 20, 640);   // normalized ≈ 0.09
+  const leftObject = makeDetection("person", 50, 20, 640);   // normalized ≈ 0.09
   const centerObject = makeDetection("bottle", 310, 20, 640); // normalized ≈ 0.50
   const rightObject = makeDetection("cup", 590, 20, 640);     // normalized ≈ 0.94
   const spatialObjects = analyzeSpatialDetections(

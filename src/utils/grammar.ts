@@ -38,6 +38,10 @@ export const IRREGULAR_PLURALS: Readonly<Record<string, string>> = {
   "hair drier": "hair driers",
   teddy_bear: "teddy bears",
   "teddy bear": "teddy bears",
+  stairs: "stairs",
+  "stairs": "stairs",
+  debris: "debris",
+  "debris": "debris",
 };
 
 /**

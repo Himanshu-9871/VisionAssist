@@ -1,4 +1,5 @@
 
+
 import { COCO_CLASSES } from "../cocoClasses";
 import type { Detection } from "../../../shared/types";
 
@@ -49,9 +50,9 @@ function parseDetections(
 
     if (letterbox) {
       const { scale, padX, padY, sourceWidth, sourceHeight } = letterbox;
-      x1 = Math.max(0, Math.min(sourceWidth,  (x1 - padX) / scale));
+      x1 = Math.max(0, Math.min(sourceWidth, (x1 - padX) / scale));
       y1 = Math.max(0, Math.min(sourceHeight, (y1 - padY) / scale));
-      x2 = Math.max(0, Math.min(sourceWidth,  (x2 - padX) / scale));
+      x2 = Math.max(0, Math.min(sourceWidth, (x2 - padX) / scale));
       y2 = Math.max(0, Math.min(sourceHeight, (y2 - padY) / scale));
     }
 
@@ -74,7 +75,7 @@ function remapCoordinatesToOriginalDimensions(
   processedHeight: number
 ): void {
   if (!originalWidth || !originalHeight || !processedWidth || !processedHeight
-      || originalWidth <= 0 || originalHeight <= 0) {
+    || originalWidth <= 0 || originalHeight <= 0) {
     return;
   }
 
@@ -82,9 +83,9 @@ function remapCoordinatesToOriginalDimensions(
   const scaleFactorY = originalHeight / processedHeight;
 
   for (const det of detections) {
-    det.boundingBox.x      = Math.round(det.boundingBox.x      * scaleFactorX);
-    det.boundingBox.y      = Math.round(det.boundingBox.y      * scaleFactorY);
-    det.boundingBox.width  = Math.round(det.boundingBox.width  * scaleFactorX);
+    det.boundingBox.x = Math.round(det.boundingBox.x * scaleFactorX);
+    det.boundingBox.y = Math.round(det.boundingBox.y * scaleFactorY);
+    det.boundingBox.width = Math.round(det.boundingBox.width * scaleFactorX);
     det.boundingBox.height = Math.round(det.boundingBox.height * scaleFactorY);
   }
 }

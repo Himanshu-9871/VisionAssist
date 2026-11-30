@@ -13,6 +13,8 @@ interface AwarenessStatusBadgeProps {
   isProcessing: boolean;
   isOnnxVerified: boolean;
   onToggleOnnx: () => void;
+  visionMode?: "OBJECTS" | "TEXT";
+  onToggleVisionMode?: () => void;
 }
 
 /**
@@ -23,6 +25,8 @@ export const AwarenessStatusBadge: React.FC<AwarenessStatusBadgeProps> = ({
   isProcessing,
   isOnnxVerified,
   onToggleOnnx,
+  visionMode = "OBJECTS",
+  onToggleVisionMode,
 }) => {
   return (
     <View style={styles.topBar}>
@@ -55,16 +59,34 @@ export const AwarenessStatusBadge: React.FC<AwarenessStatusBadgeProps> = ({
         )}
       </View>
 
-      <TouchableOpacity
-        style={styles.onnxCompactButton}
-        onPress={onToggleOnnx}
-        accessibilityRole="button"
-        accessibilityLabel="Toggle ONNX diagnostics"
-      >
-        <Text style={styles.onnxCompactButtonText}>
-          {isOnnxVerified ? "ONNX OK" : "ONNX"}
-        </Text>
-      </TouchableOpacity>
+      <View style={styles.rightActions}>
+        {onToggleVisionMode && (
+          <TouchableOpacity
+            style={[
+              styles.modePillButton,
+              visionMode === "TEXT" && styles.modePillActiveText,
+            ]}
+            onPress={onToggleVisionMode}
+            accessibilityRole="button"
+            accessibilityLabel={`Current mode: ${visionMode === "TEXT" ? "Text Reader" : "Obstacle Detection"}. Double tap to switch mode.`}
+          >
+            <Text style={styles.modePillText}>
+              {visionMode === "TEXT" ? "📖 Text" : "🛡️ Objects"}
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        <TouchableOpacity
+          style={styles.onnxCompactButton}
+          onPress={onToggleOnnx}
+          accessibilityRole="button"
+          accessibilityLabel="Toggle ONNX diagnostics"
+        >
+          <Text style={styles.onnxCompactButtonText}>
+            {isOnnxVerified ? "ONNX OK" : "ONNX"}
+          </Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };
@@ -137,6 +159,28 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 0.5,
+  },
+  rightActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  modePillButton: {
+    backgroundColor: "rgba(30, 41, 59, 0.95)",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: "#38bdf8",
+  },
+  modePillActiveText: {
+    backgroundColor: "rgba(14, 116, 144, 0.95)",
+    borderColor: "#06b6d4",
+  },
+  modePillText: {
+    color: "#e0f2fe",
+    fontSize: 12,
+    fontWeight: "700",
   },
   onnxCompactButton: {
     backgroundColor: "#1e293b",

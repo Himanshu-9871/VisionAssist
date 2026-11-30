@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 
@@ -17,66 +16,63 @@ interface SpeechControlCardProps {
 }
 
 /**
- * Spoken object description overlay card with Stop Voice and Replay playback controls.
+ * Clean non-interactive live caption HUD overlay displaying spoken descriptions
+ * and scanning status. Uses pointerEvents="none" so full-screen touch gestures
+ * pass through unobstructed without button interference.
  */
 export const SpeechControlCard: React.FC<SpeechControlCardProps> = ({
   descriptionText,
   statusText,
   isDetecting,
   isSpeaking,
-  onStopSpeech,
-  onReplaySpeech,
 }) => {
   const isVisible = Boolean(descriptionText || statusText || isDetecting);
   if (!isVisible) return null;
 
-  const canReplay = !isSpeaking && !isDetecting && Boolean(descriptionText) && Boolean(onReplaySpeech);
-
   return (
     <View
+      pointerEvents="none"
       style={styles.descriptionCard}
       accessibilityRole="text"
       accessibilityLiveRegion="polite"
     >
       <View style={styles.descriptionHeader}>
-        <Text style={styles.descriptionLabel}>
-          {isDetecting ? "Processing..." : "Spatial Description"}
-        </Text>
-
-        <View style={styles.actionRow}>
-          {isSpeaking && onStopSpeech && (
-            <TouchableOpacity
-              style={styles.stopSpeechButton}
-              onPress={onStopSpeech}
-              accessibilityRole="button"
-              accessibilityLabel="Stop speech"
-            >
-              <Text style={styles.stopSpeechText}>Stop Voice</Text>
-            </TouchableOpacity>
-          )}
-
-          {canReplay && (
-            <TouchableOpacity
-              style={styles.replayButton}
-              onPress={onReplaySpeech}
-              accessibilityRole="button"
-              accessibilityLabel="Replay description"
-            >
-              <Text style={styles.replayText}>Replay</Text>
-            </TouchableOpacity>
-          )}
+        <View style={styles.headerIndicatorRow}>
+          <View
+            style={[
+              styles.statusDot,
+              isDetecting
+                ? styles.statusDotDetecting
+                : isSpeaking
+                ? styles.statusDotSpeaking
+                : styles.statusDotReady,
+            ]}
+          />
+          <Text style={styles.descriptionLabel}>
+            {isDetecting
+              ? "Scanning..."
+              : isSpeaking
+              ? "Speaking"
+              : "Spoken Feedback"}
+          </Text>
         </View>
+
+        <Text style={styles.gestureHintTag}>
+          {isSpeaking ? "Swipe ↓ to Silence" : "Swipe ↑ to Replay"}
+        </Text>
       </View>
 
       {isDetecting ? (
         <View style={styles.loadingRow}>
-          <ActivityIndicator size="small" color="#60a5fa" />
+          <ActivityIndicator size="small" color="#38bdf8" />
           <Text style={styles.statusText}>
             {statusText ?? "Detecting & analyzing surroundings..."}
           </Text>
         </View>
       ) : (
-        <Text style={styles.descriptionText}>{descriptionText}</Text>
+        <Text style={styles.descriptionText} numberOfLines={4}>
+          {descriptionText}
+        </Text>
       )}
     </View>
   );
@@ -85,72 +81,70 @@ export const SpeechControlCard: React.FC<SpeechControlCardProps> = ({
 const styles = StyleSheet.create({
   descriptionCard: {
     position: "absolute",
-    bottom: 132,
+    bottom: 82,
     left: 16,
     right: 16,
-    backgroundColor: "rgba(15, 23, 42, 0.94)",
+    backgroundColor: "rgba(15, 23, 42, 0.92)",
     borderRadius: 14,
-    padding: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     borderWidth: 1.5,
-    borderColor: "rgba(96, 165, 250, 0.4)",
+    borderColor: "rgba(56, 189, 248, 0.35)",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 6,
     elevation: 6,
-    maxHeight: 140,
     zIndex: 8,
   },
   descriptionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 8,
+    marginBottom: 6,
+  },
+  headerIndicatorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  statusDotDetecting: {
+    backgroundColor: "#38bdf8",
+  },
+  statusDotSpeaking: {
+    backgroundColor: "#10b981",
+  },
+  statusDotReady: {
+    backgroundColor: "#94a3b8",
   },
   descriptionLabel: {
     color: "#93c5fd",
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "700",
     textTransform: "uppercase",
     letterSpacing: 0.8,
   },
-  actionRow: {
-    flexDirection: "row",
-    gap: 8,
-    alignItems: "center",
-  },
-  stopSpeechButton: {
-    backgroundColor: "#dc2626",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  stopSpeechText: {
-    color: "#fff",
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  replayButton: {
-    backgroundColor: "#334155",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  replayText: {
-    color: "#cbd5e1",
-    fontSize: 11,
-    fontWeight: "600",
+  gestureHintTag: {
+    color: "#94a3b8",
+    fontSize: 10,
+    fontWeight: "500",
   },
   descriptionText: {
     color: "#f8fafc",
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
-    lineHeight: 21,
+    lineHeight: 20,
   },
   loadingRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
+    paddingVertical: 4,
   },
   statusText: {
     color: "#94a3b8",

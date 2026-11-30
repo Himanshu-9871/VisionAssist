@@ -1,4 +1,5 @@
 import type { Detection } from "../objectDetection";
+import { isHazard } from "../objectDetection/cocoClasses";
 import { capitalize, getPluralName } from "../../utils/grammar";
 import { DEFAULT_SPATIAL_THRESHOLDS } from "./config";
 import type {
@@ -154,7 +155,8 @@ export function generateSpokenDescription(
 
   // Group detections by region and class to prevent duplicate announcements
   const regionOrder: SpatialRegion[] = ["LEFT", "CENTER", "RIGHT"];
-  const sentences: string[] = [];
+  const hazardSentences: string[] = [];
+  const standardSentences: string[] = [];
 
   for (const region of regionOrder) {
     const objectsInRegion = spatialObjects.filter(
@@ -190,14 +192,28 @@ export function generateSpokenDescription(
     for (const [rawClassName, { count }] of sortedEntries) {
       const regionPhrase = getRegionPhrase(region);
       const displayName = getPluralName(rawClassName, count);
+      const isUrbanHazard = isHazard(rawClassName);
 
-      if (count === 1) {
-        sentences.push(`${capitalize(displayName)} ${regionPhrase}.`);
+      if (isUrbanHazard) {
+        // Critical urban navigation hazard: announce first with Caution prefix
+        if (count === 1) {
+          hazardSentences.push(`Caution: ${displayName} ${regionPhrase}.`);
+        } else {
+          hazardSentences.push(`Caution: ${count} ${displayName} ${regionPhrase}.`);
+        }
       } else {
-        sentences.push(`${count} ${displayName} ${regionPhrase}.`);
+        // Standard everyday object
+        if (count === 1) {
+          standardSentences.push(`${capitalize(displayName)} ${regionPhrase}.`);
+        } else {
+          standardSentences.push(`${count} ${displayName} ${regionPhrase}.`);
+        }
       }
     }
   }
+
+  // Urgent navigation hazards are announced first, followed by standard surroundings
+  const sentences = [...hazardSentences, ...standardSentences];
 
   if (sentences.length === 0) {
     return "No objects detected.";
@@ -221,9 +237,12 @@ export function describeDetections(
 ): SpatialDescriptionResult {
   const spatialObjects = analyzeSpatialDetections(detections, imageWidth, config);
   const description = generateSpokenDescription(spatialObjects);
+  const hazardObjects = spatialObjects.filter((o) => isHazard(o.className));
 
   return {
     spatialObjects,
     description,
+    hasHazards: hazardObjects.length > 0,
+    hazardCount: hazardObjects.length,
   };
 }

@@ -32,19 +32,10 @@ export const AwarenessSummaryCard: React.FC<AwarenessSummaryCardProps> = ({
   if (!isVisible) return null;
 
   return (
-    <View style={styles.awarenessSummaryCard}>
+    <View pointerEvents="none" style={styles.awarenessSummaryCard}>
       {error && (
         <View style={styles.errorBanner}>
           <Text style={styles.errorBannerText}>Notice: {error}</Text>
-        </View>
-      )}
-
-      {lastAnnouncementText && (
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Last Spoken: </Text>
-          <Text style={styles.summaryValue} numberOfLines={2}>
-            {`"${lastAnnouncementText}"`}
-          </Text>
         </View>
       )}
 

@@ -19,12 +19,12 @@ import {
   OnnxDiagnosticsCard,
   AwarenessSummaryCard,
   SpeechControlCard,
-  AwarenessActionControls,
 } from "./components";
 
 export interface CameraPreviewHandle {
   capture: () => Promise<Frame>;
   isReady: () => boolean;
+  triggerScan: () => Promise<void>;
 }
 
 export interface CameraPreviewProps {
@@ -40,6 +40,10 @@ export interface CameraPreviewProps {
   onStopSpeech?: () => void;
   onReplaySpeech?: () => void;
   isSpeaking?: boolean;
+
+  // Vision Mode (Objects vs Text OCR)
+  visionMode?: "OBJECTS" | "TEXT";
+  onToggleVisionMode?: () => void;
 
   // Automatic Awareness Mode Integration
   awarenessStatus?: AwarenessStatus;
@@ -58,6 +62,8 @@ export interface CameraPreviewProps {
 const CameraPreview = forwardRef<CameraPreviewHandle, CameraPreviewProps>(
   (
     {
+      visionMode = "OBJECTS",
+      onToggleVisionMode,
       onDetect,
       isDetecting = false,
       buttonTitle = "Detect & Describe",
@@ -87,16 +93,6 @@ const CameraPreview = forwardRef<CameraPreviewHandle, CameraPreviewProps>(
     const [showOnnxDetails, setShowOnnxDetails] = useState(false);
 
     const cameraRef = useRef<ExpoCameraView>(null);
-
-    useImperativeHandle(ref, () => ({
-      capture: async () => {
-        if (!cameraRef.current) {
-          throw new Error("Camera is not mounted.");
-        }
-        return captureFrame(cameraRef.current);
-      },
-      isReady: () => cameraReady,
-    }));
 
     const runOnnxVerification = useCallback(async () => {
       setOnnxLoading(true);
@@ -138,6 +134,19 @@ const CameraPreview = forwardRef<CameraPreviewHandle, CameraPreviewProps>(
       }
     };
 
+    useImperativeHandle(ref, () => ({
+      capture: async () => {
+        if (!cameraRef.current) {
+          throw new Error("Camera is not mounted.");
+        }
+        return captureFrame(cameraRef.current);
+      },
+      isReady: () => cameraReady,
+      triggerScan: async () => {
+        await handleSingleShotDetect();
+      },
+    }));
+
     if (!permission || !permission.granted) {
       return (
         <CameraPermissionView
@@ -161,6 +170,8 @@ const CameraPreview = forwardRef<CameraPreviewHandle, CameraPreviewProps>(
           isProcessing={isAwarenessProcessing}
           isOnnxVerified={Boolean(onnxResult?.success)}
           onToggleOnnx={() => setShowOnnxDetails((prev) => !prev)}
+          visionMode={visionMode}
+          onToggleVisionMode={onToggleVisionMode}
         />
 
         <OnnxDiagnosticsCard
@@ -186,18 +197,6 @@ const CameraPreview = forwardRef<CameraPreviewHandle, CameraPreviewProps>(
           isSpeaking={isSpeaking}
           onStopSpeech={onStopSpeech}
           onReplaySpeech={onReplaySpeech}
-        />
-
-        <AwarenessActionControls
-          awarenessStatus={awarenessStatus}
-          isDetecting={isDetecting}
-          cameraReady={cameraReady}
-          buttonTitle={buttonTitle}
-          onStartAwareness={onStartAwareness}
-          onPauseAwareness={onPauseAwareness}
-          onResumeAwareness={onResumeAwareness}
-          onStopAwareness={onStopAwareness}
-          onDetect={handleSingleShotDetect}
         />
       </View>
     );

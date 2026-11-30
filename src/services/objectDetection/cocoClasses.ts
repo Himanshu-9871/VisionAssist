@@ -1,155 +1,94 @@
 /**
- * COCO dataset class labels used by the YOLO26n base model.
- * Preserves model-specific classes (e.g. index 4: Fan, index 9: light).
+ * Class labels for VisionAssist YOLO model (57 classes matching data.yaml).
+ * Includes 50 standard everyday navigation objects and 7 critical urban accessibility hazards.
  */
 export const COCO_CLASSES: readonly string[] = [
-  "person",
-  "bicycle",
-  "car",
-  "motorcycle",
-  "Fan",
-  "bus",
-  "train",
-  "truck",
-  "boat",
-  "light",
-  "fire hydrant",
-  "stop sign",
-  "parking meter",
-  "bench",
-  "bird",
-  "cat",
-  "dog",
-  "horse",
-  "sheep",
-  "cow",
-  "elephant",
-  "bear",
-  "zebra",
-  "giraffe",
-  "backpack",
-  "umbrella",
-  "handbag",
-  "tie",
-  "suitcase",
-  "frisbee",
-  "skis",
-  "snowboard",
-  "sports ball",
-  "kite",
-  "baseball bat",
-  "baseball glove",
-  "skateboard",
-  "surfboard",
-  "tennis racket",
-  "bottle",
-  "wine glass",
-  "cup",
-  "fork",
-  "knife",
-  "spoon",
-  "bowl",
-  "banana",
-  "apple",
-  "sandwich",
-  "orange",
-  "broccoli",
-  "carrot",
-  "hot dog",
-  "pizza",
-  "donut",
-  "cake",
-  "chair",
-  "couch",
-  "potted plant",
-  "bed",
-  "dining table",
-  "toilet",
-  "tv",
-  "laptop",
-  "mouse",
-  "remote",
-  "keyboard",
-  "cell phone",
-  "microwave",
-  "oven",
-  "toaster",
-  "sink",
-  "refrigerator",
-  "book",
-  "clock",
-  "vase",
-  "scissors",
-  "teddy bear",
-  "hair drier",
-  "toothbrush",
+  "person",          // 0
+  "bicycle",         // 1
+  "car",             // 2
+  "motorcycle",      // 3
+  "bus",             // 4
+  "train",           // 5
+  "truck",           // 6
+  "boat",            // 7
+  "traffic light",   // 8
+  "stop sign",       // 9
+  "bench",           // 10
+  "bird",            // 11
+  "cat",             // 12
+  "dog",             // 13
+  "horse",           // 14
+  "sheep",           // 15
+  "cow",             // 16
+  "elephant",        // 17
+  "backpack",        // 18
+  "umbrella",        // 19
+  "handbag",         // 20
+  "tie",             // 21
+  "suitcase",        // 22
+  "sports ball",     // 23
+  "bottle",          // 24
+  "wine glass",      // 25
+  "cup",             // 26
+  "fork",            // 27
+  "knife",           // 28
+  "spoon",           // 29
+  "bowl",            // 30
+  "banana",          // 31
+  "apple",           // 32
+  "sandwich",        // 33
+  "orange",          // 34
+  "chair",           // 35
+  "couch",           // 36
+  "bed",             // 37
+  "dining table",    // 38
+  "toilet",          // 39
+  "tv",              // 40
+  "laptop",          // 41
+  "remote",          // 42
+  "keyboard",        // 43
+  "cell phone",      // 44
+  "microwave",       // 45
+  "refrigerator",    // 46
+  "book",            // 47
+  "clock",           // 48
+  "vase",            // 49
+  // Urban Accessibility & Road Hazards (50-56)
+  "pothole",         // 50
+  "speed_breaker",   // 51
+  "open_drain",      // 52
+  "manhole",         // 53
+  "stairs",          // 54
+  "electric_pole",   // 55
+  "road_barrier",    // 56
 ] as const;
 
-/**
- * Pothole & Road Hazard dataset classes (matches CustomModel/VisionAssistML/dataset/data.yaml).
- */
-export const POTHOLE_CLASSES: readonly string[] = [
-  "crocodile crack",   // 0
-  "longitudinal crack",// 1
-  "pothole",           // 2
-] as const;
+export const MODEL_CLASSES = COCO_CLASSES;
 
 /**
- * Custom Urban Hazard & Accessibility classes (non-COCO classes).
- * Specifically targets obstacles and hazards critical for visually impaired navigation.
- * All standard COCO classes (person, car, dog, etc.) have been separated from this list.
+ * Set of high-priority urban hazard classes that require immediate user caution.
  */
-export const HAZARD_CLASSES: readonly string[] = [
-  "auto_rickshaw",   // 0
-  "pothole",         // 1
-  "speed_breaker",   // 2
-  "open_drain",      // 3
-  "manhole",         // 4
-  "stairs",          // 5
-  "electric_pole",   // 6
-  "road_barrier",    // 7
-] as const;
-
-export type ModelClassProfile = "coco" | "pothole" | "hazard";
-
-let activeProfile: ModelClassProfile = "coco";
+export const HAZARD_CLASSES: ReadonlySet<string> = new Set([
+  "pothole",
+  "speed_breaker",
+  "open_drain",
+  "manhole",
+  "stairs",
+  "electric_pole",
+  "road_barrier",
+]);
 
 /**
- * Sets the active class label profile for model inference.
+ * Checks if a detected class is an urgent urban navigation hazard.
  */
-export function setActiveModelProfile(profile: ModelClassProfile): void {
-  activeProfile = profile;
-}
-
-/**
- * Retrieves the currently active model profile.
- */
-export function getActiveModelProfile(): ModelClassProfile {
-  return activeProfile;
+export function isHazard(className: string): boolean {
+  const normalized = className.toLowerCase().trim().replace(/\s+/g, "_");
+  return HAZARD_CLASSES.has(normalized);
 }
 
 /**
  * Returns the human-readable class name for a given YOLO class ID.
- * Defaults to the active profile (COCO by default for backward compatibility).
  */
-export function getClassName(
-  classId: number,
-  profile: ModelClassProfile = activeProfile
-): string {
-  let list: readonly string[];
-  switch (profile) {
-    case "pothole":
-      list = POTHOLE_CLASSES;
-      break;
-    case "hazard":
-      list = HAZARD_CLASSES;
-      break;
-    case "coco":
-    default:
-      list = COCO_CLASSES;
-      break;
-  }
-
-  return list[classId] ?? `class_${classId}`;
+export function getClassName(classId: number): string {
+  return COCO_CLASSES[classId] ?? `class_${classId}`;
 }
-

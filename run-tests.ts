@@ -17,6 +17,8 @@ const testFiles = [
   "src/services/spatialAwareness/__tests__/spatialAwareness.test.ts",
   "src/services/objectDetection/__tests__/imagePreprocessing.test.ts",
   "src/services/camera/__tests__/cameraService.test.ts",
+  "src/services/ocr/__tests__/ocr.test.ts",
+  "src/services/gestures/__tests__/gestureLogic.test.ts",
 ].map((file) => path.join(ROOT_DIR, file));
 
 let totalPassed = 0;

@@ -4,6 +4,7 @@ import {
   classifyHorizontalPosition,
   analyzeSpatialDetections,
   generateSpokenDescription,
+  describeDetections,
   getRegionPhrase,
 } from "../spatialAwarenessService";
 import type { Detection } from "../../objectDetection";
@@ -223,6 +224,35 @@ test("generateSpokenDescription: orders announcements LEFT before CENTER before 
   const description = generateSpokenDescription(spatialObjects);
   // CHECK
   expect(description).toBe("Person on the left. Bottle in the center. Cup on the right.");
+});
+
+// ─── Hazard Prioritization Tests ─────────────────────────────────────────────
+
+test("generateSpokenDescription: prioritizes hazards first with 'Caution:' prefix", () => {
+  // BUILD: a person on the left and a pothole in the center
+  const person = makeDetection("person", 50, 20, 640);
+  const pothole = makeDetection("pothole", 310, 20, 640);
+  const spatialObjects = analyzeSpatialDetections([person, pothole], 640);
+
+  // OPERATE
+  const description = generateSpokenDescription(spatialObjects);
+
+  // CHECK: Hazard must come FIRST with Caution prefix
+  expect(description).toBe("Caution: pothole in the center. Person on the left.");
+});
+
+test("describeDetections: correctly flags hasHazards: true when hazard detected", () => {
+  const pothole = makeDetection("pothole", 310, 20, 640);
+  const result = describeDetections([pothole], 640);
+  expect(result.hasHazards).toBe(true);
+  expect(result.hazardCount).toBe(1);
+});
+
+test("describeDetections: correctly flags hasHazards: false when no hazards detected", () => {
+  const bottle = makeDetection("bottle", 310, 20, 640);
+  const result = describeDetections([bottle], 640);
+  expect(result.hasHazards).toBe(false);
+  expect(result.hazardCount).toBe(0);
 });
 
 // ─── Results ─────────────────────────────────────────────────────────────────

@@ -135,6 +135,33 @@ test("getPluralName: returns 'skis' unchanged (already plural)", () => {
   expect(getPluralName("skis", 2)).toBe("skis");
 });
 
+// ─── Custom Urban Hazard Classes ─────────────────────────────────────────────
+
+test("getPluralName: handles 'stairs' cleanly without double pluralization", () => {
+  expect(getPluralName("stairs", 1)).toBe("stairs");
+  expect(getPluralName("stairs", 2)).toBe("stairs");
+});
+
+test("getPluralName: handles 'speed_breaker' singular and plural", () => {
+  expect(getPluralName("speed_breaker", 1)).toBe("speed breaker");
+  expect(getPluralName("speed_breaker", 2)).toBe("speed breakers");
+});
+
+test("getPluralName: handles 'open_drain' singular and plural", () => {
+  expect(getPluralName("open_drain", 1)).toBe("open drain");
+  expect(getPluralName("open_drain", 3)).toBe("open drains");
+});
+
+test("getPluralName: handles 'pothole' singular and plural", () => {
+  expect(getPluralName("pothole", 1)).toBe("pothole");
+  expect(getPluralName("pothole", 4)).toBe("potholes");
+});
+
+test("getPluralName: handles 'electric_pole' singular and plural", () => {
+  expect(getPluralName("electric_pole", 1)).toBe("electric pole");
+  expect(getPluralName("electric_pole", 2)).toBe("electric poles");
+});
+
 // ─── Results ─────────────────────────────────────────────────────────────────
 
 console.log(`\nGrammar Tests: ${passed} PASSED, ${failed} FAILED`);

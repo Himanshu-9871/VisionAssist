@@ -6,6 +6,8 @@ import type { Detection } from "../../../shared/types";
 // ─── Constants (copied from imagePreprocessing.ts) ────────────────────────────
 
 const DEFAULT_CONFIDENCE_THRESHOLD = 0.25;
+const STAIRS_CONFIDENCE_THRESHOLD = 0.035;
+const HAZARD_CONFIDENCE_THRESHOLD = 0.08;
 const VALUES_PER_DETECTION = 6;
 const MAX_DETECTIONS_COUNT = 300;
 
@@ -28,6 +30,25 @@ function getClassName(classId: number): string {
   return COCO_CLASSES[classId] ?? "unknown";
 }
 
+function getConfidenceThresholdForClass(
+  className: string,
+  userThreshold?: number
+): number {
+  if (
+    userThreshold !== undefined &&
+    userThreshold !== DEFAULT_CONFIDENCE_THRESHOLD
+  ) {
+    return userThreshold;
+  }
+  if (className === "stairs") {
+    return STAIRS_CONFIDENCE_THRESHOLD;
+  }
+  if (className === "pothole" || className === "speed_breaker" || className === "open_drain" || className === "manhole") {
+    return HAZARD_CONFIDENCE_THRESHOLD;
+  }
+  return DEFAULT_CONFIDENCE_THRESHOLD;
+}
+
 function parseDetections(
   output: Float32Array | number[],
   letterbox?: LetterboxInfo,
@@ -45,7 +66,13 @@ function parseDetections(
     const confidence = output[offset + 4];
     const classId = Math.round(output[offset + 5]);
 
-    if (!Number.isFinite(confidence) || confidence < confidenceThreshold) continue;
+    const className = getClassName(classId);
+    const minThreshold = getConfidenceThresholdForClass(
+      className,
+      confidenceThreshold
+    );
+
+    if (!Number.isFinite(confidence) || confidence < minThreshold) continue;
     if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) continue;
 
     if (letterbox) {
@@ -58,7 +85,7 @@ function parseDetections(
 
     detections.push({
       classId,
-      className: getClassName(classId),
+      className,
       confidence,
       boundingBox: { x: x1, y: y1, width: x2 - x1, height: y2 - y1 },
     });
@@ -210,6 +237,27 @@ test("parseDetections: applies letterbox inverse mapping to bounding box", () =>
   expect(detections[0].boundingBox.y).toBe(50);
   expect(detections[0].boundingBox.width).toBe(50);
   expect(detections[0].boundingBox.height).toBe(50);
+});
+
+test("parseDetections: detects stairs with specialized threshold (0.05)", () => {
+  // Class 54 is stairs. Confidence 0.05 is below 0.25 but above STAIRS_CONFIDENCE_THRESHOLD (0.035)
+  const rawOutput = buildRawOutput([[10, 20, 100, 150, 0.05, 54]]);
+  const detections = parseDetections(rawOutput);
+  expect(detections.length).toBe(1);
+  expect(detections[0].className).toBe("stairs");
+  expect(detections[0].classId).toBe(54);
+});
+
+test("parseDetections: filters low-confidence non-hazard objects while accepting stairs", () => {
+  // Person (class 0) at 0.10 (below 0.25) -> filtered out
+  // Stairs (class 54) at 0.05 (above 0.035) -> accepted
+  const rawOutput = buildRawOutput([
+    [10, 10, 50, 50, 0.10, 0],
+    [60, 60, 120, 120, 0.05, 54],
+  ]);
+  const detections = parseDetections(rawOutput);
+  expect(detections.length).toBe(1);
+  expect(detections[0].className).toBe("stairs");
 });
 
 // ─── remapCoordinatesToOriginalDimensions() ───────────────────────────────────

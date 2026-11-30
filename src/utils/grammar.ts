@@ -39,9 +39,16 @@ export const IRREGULAR_PLURALS: Readonly<Record<string, string>> = {
   teddy_bear: "teddy bears",
   "teddy bear": "teddy bears",
   stairs: "stairs",
-  "stairs": "stairs",
   debris: "debris",
-  "debris": "debris",
+  // Custom Accessibility & Hazard Classes
+  speed_breaker: "speed breakers",
+  "speed breaker": "speed breakers",
+  open_drain: "open drains",
+  "open drain": "open drains",
+  electric_pole: "electric poles",
+  "electric pole": "electric poles",
+  road_barrier: "road barriers",
+  "road barrier": "road barriers",
 };
 
 /**
@@ -62,7 +69,7 @@ export function getPluralName(className: string, count: number): string {
   }
 
   // Words that are already plural
-  if (lower === "scissors" || lower === "skis") {
+  if (lower === "scissors" || lower === "skis" || lower === "stairs" || lower === "debris") {
     return cleanName;
   }
 

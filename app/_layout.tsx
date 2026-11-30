@@ -1,7 +1,20 @@
 import { Stack } from "expo-router";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { StyleSheet } from "react-native";
 
 export default function RootLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <GestureHandlerRootView style={styles.container}>
+      <Stack screenOptions={{ headerShown: false }} />
+    </GestureHandlerRootView>
+  );
 }
 
-//this is used to set up the navigation stack for the app, and it hides the header for all screens in the stack.
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+});
+
+
+

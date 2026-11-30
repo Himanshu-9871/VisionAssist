@@ -14,10 +14,6 @@ import type {
  * Decides whether an announcement should be spoken based on scene comparison results,
  * spatial awareness analysis, and timing constraints.
  *
- * Follows Clean Code principles:
- * - Single Responsibility Principle (SRP): acts as a high-level orchestrator.
- * - Single Level of Abstraction Principle (SLAP): delegates specific policy,
- *   filtering, transformation, and formatting tasks to specialized helpers.
  *
  * Priority Rules:
  * 1. Guard against overlapping speech (silence if TTS is active).

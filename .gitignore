@@ -18,6 +18,12 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 
+# Android & iOS build artifacts / generated native folders
+/ios
+/android
+*.apk
+*.aab
+
 # Metro
 .metro-health-check*
 
@@ -26,18 +32,27 @@ npm-debug.*
 yarn-debug.*
 yarn-error.*
 
-# macOS
+# OS & editor junk
 .DS_Store
+Thumbs.db
 *.pem
 
-# local env files
+# local env files (never commit secrets)
+.env
 .env*.local
+!.env.example
 
 # typescript
 *.tsbuildinfo
 
 app-example
 
-# generated native folders
-/ios
-/android
+# ML datasets, heavy weights, and temporary training runs (keep assets/models/*.onnx)
+ml/dataset/
+ml/dataset_isolated/
+ml/sources/
+ml/training/
+ml/exported_models/
+*.pt
+*.zip
+!assets/models/*.onnx

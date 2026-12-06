@@ -5,9 +5,7 @@ import { DEFAULT_AWARENESS_CONFIG, MIN_CAPTURE_INTERVAL_MS } from "../config";
 import type { Detection } from "../../objectDetection";
 import type { Frame } from "../../../shared/types/Frame";
 
-/**
- * Verification test suite for Automatic Awareness Mode.
- */
+
 async function runTests() {
   console.log("=================================================");
   console.log("--- Starting Awareness Mode Verification Tests ---");
@@ -74,8 +72,8 @@ async function runTests() {
   assert(dec1.shouldSpeak === true, "Cycle 1: Engine decides to speak new objects");
   assert(
     dec1.spokenText !== null &&
-      dec1.spokenText.toLowerCase().includes("person") &&
-      dec1.spokenText.toLowerCase().includes("bottle"),
+    dec1.spokenText.toLowerCase().includes("person") &&
+    dec1.spokenText.toLowerCase().includes("bottle"),
     `Cycle 1: Spoken text mentions person and bottle: "${dec1.spokenText}"`
   );
 
@@ -229,7 +227,7 @@ async function runTests() {
   assert(dec5.shouldSpeak === true, "Cycle 5: Movement announcement triggered");
   assert(
     dec5.spokenText !== null &&
-      dec5.spokenText.toLowerCase().includes("moved to the center"),
+    dec5.spokenText.toLowerCase().includes("moved to the center"),
     `Cycle 5: Spoken text announced movement: "${dec5.spokenText}"`
   );
 
@@ -272,7 +270,7 @@ async function runTests() {
       spokeCount++;
       lastSpoken = msg;
     },
-    stopSpeechFn: async () => {},
+    stopSpeechFn: async () => { },
     isSpeakingFn: async () => false,
   };
 
@@ -368,7 +366,7 @@ async function runTests() {
       speakText: async () => {
         spokenAfterStop = true;
       },
-      stopSpeech: async () => {},
+      stopSpeech: async () => { },
       isSpeaking: async () => false,
     },
     { speakStatusTransitions: false }

@@ -1,6 +1,8 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import type { Detection } from "../../objectDetection";
+import { isHazard } from "../../objectDetection/cocoClasses";
 import type { AwarenessStatus } from "../../awareness";
 
 interface AwarenessSummaryCardProps {
@@ -12,13 +14,17 @@ interface AwarenessSummaryCardProps {
   captureIntervalMs: number;
 }
 
+function formatLabel(name: string): string {
+  return name.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 /**
- * Compact summary overlay presenting recent detections, spoken announcements, and monitoring status.
+ * Compact non-interactive chip strip below the top bar summarizing detected objects,
+ * urgent road hazards, and continuous awareness status.
  */
 export const AwarenessSummaryCard: React.FC<AwarenessSummaryCardProps> = ({
   status,
   error,
-  lastAnnouncementText,
   latestDetections,
   isProcessing,
   captureIntervalMs,
@@ -31,100 +37,161 @@ export const AwarenessSummaryCard: React.FC<AwarenessSummaryCardProps> = ({
 
   if (!isVisible) return null;
 
+  // Group counts per class and sort hazards first
+  const grouped = new Map<
+    string,
+    { label: string; count: number; hazard: boolean; maxConf: number }
+  >();
+  for (const det of latestDetections) {
+    const key = det.className.toLowerCase().trim();
+    const existing = grouped.get(key);
+    if (existing) {
+      existing.count += 1;
+      existing.maxConf = Math.max(existing.maxConf, det.confidence);
+    } else {
+      grouped.set(key, {
+        label: formatLabel(det.className),
+        count: 1,
+        hazard: isHazard(det.className),
+        maxConf: det.confidence,
+      });
+    }
+  }
+
+  const chips = Array.from(grouped.values()).sort((a, b) => {
+    if (a.hazard !== b.hazard) return a.hazard ? -1 : 1;
+    return b.maxConf - a.maxConf;
+  });
+
   return (
-    <View style={styles.awarenessSummaryCard}>
+    <View pointerEvents="none" style={styles.container}>
       {error && (
         <View style={styles.errorBanner}>
-          <Text style={styles.errorBannerText}>Notice: {error}</Text>
+          <Ionicons name="alert-circle" size={14} color="#FCA5A5" />
+          <Text style={styles.errorBannerText}>{error}</Text>
         </View>
       )}
 
-      {lastAnnouncementText && (
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Last Spoken: </Text>
-          <Text style={styles.summaryValue} numberOfLines={2}>
-            {`"${lastAnnouncementText}"`}
-          </Text>
-        </View>
-      )}
-
-      {latestDetections.length > 0 ? (
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>
-            In View ({latestDetections.length}):{" "}
-          </Text>
-          <Text style={styles.summaryDetections} numberOfLines={2}>
-            {latestDetections
-              .slice(0, 5)
-              .map((d) => `${d.className} (${Math.round(d.confidence * 100)}%)`)
-              .join(", ")}
-            {latestDetections.length > 5
-              ? ` +${latestDetections.length - 5} more`
-              : ""}
-          </Text>
+      {chips.length > 0 ? (
+        <View style={styles.chipsRow}>
+          {chips.slice(0, 5).map((chip) => (
+            <View
+              key={chip.label}
+              style={[
+                styles.chip,
+                chip.hazard ? styles.chipHazard : styles.chipStandard,
+              ]}
+            >
+              {chip.hazard && (
+                <Ionicons name="warning" size={12} color="#FCA5A5" />
+              )}
+              <Text
+                style={[
+                  styles.chipText,
+                  chip.hazard ? styles.chipTextHazard : styles.chipTextStandard,
+                ]}
+              >
+                {chip.count > 1 ? `${chip.count}× ` : ""}
+                {chip.label}
+              </Text>
+            </View>
+          ))}
+          {chips.length > 5 && (
+            <View style={styles.chipMore}>
+              <Text style={styles.chipMoreText}>+{chips.length - 5}</Text>
+            </View>
+          )}
         </View>
       ) : status === "ACTIVE" ? (
-        <Text style={styles.monitoringStatusText}>
-          {isProcessing
-            ? "Analyzing surroundings..."
-            : `Monitoring scene (~${(captureIntervalMs / 1000).toFixed(1)}s interval)...`}
-        </Text>
+        <View style={styles.monitoringPill}>
+          <Text style={styles.monitoringStatusText}>
+            {isProcessing
+              ? "Analyzing surroundings..."
+              : `Monitoring scene every ${(captureIntervalMs / 1000).toFixed(1)}s`}
+          </Text>
+        </View>
       ) : null}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  awarenessSummaryCard: {
-    position: "absolute",
-    top: 90,
-    left: 16,
-    right: 16,
-    backgroundColor: "rgba(15, 23, 42, 0.92)",
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.12)",
-    zIndex: 9,
+  container: {
+    width: "100%",
   },
   errorBanner: {
-    backgroundColor: "rgba(220, 38, 38, 0.2)",
-    padding: 6,
-    borderRadius: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(127, 29, 29, 0.92)",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
     marginBottom: 6,
     borderWidth: 1,
-    borderColor: "rgba(239, 68, 68, 0.4)",
+    borderColor: "rgba(239, 68, 68, 0.5)",
   },
   errorBannerText: {
-    color: "#fca5a5",
-    fontSize: 11,
+    color: "#FECACA",
+    fontSize: 12,
     fontWeight: "600",
+    flex: 1,
   },
-  summaryRow: {
+  chipsRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 4,
-    marginBottom: 4,
+    flexWrap: "wrap",
+    gap: 6,
   },
-  summaryLabel: {
-    color: "#93c5fd",
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  chipHazard: {
+    backgroundColor: "rgba(153, 27, 27, 0.9)",
+    borderColor: "#EF4444",
+  },
+  chipStandard: {
+    backgroundColor: "rgba(15, 23, 42, 0.86)",
+    borderColor: "rgba(56, 189, 248, 0.38)",
+  },
+  chipText: {
     fontSize: 12,
     fontWeight: "700",
   },
-  summaryValue: {
-    color: "#f8fafc",
-    fontSize: 12,
-    fontWeight: "600",
-    flex: 1,
+  chipTextHazard: {
+    color: "#FEE2E2",
   },
-  summaryDetections: {
-    color: "#cbd5e1",
-    fontSize: 12,
-    flex: 1,
+  chipTextStandard: {
+    color: "#E0F2FE",
+  },
+  chipMore: {
+    backgroundColor: "rgba(30, 41, 59, 0.88)",
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 14,
+  },
+  chipMoreText: {
+    color: "#94A3B8",
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  monitoringPill: {
+    alignSelf: "flex-start",
+    backgroundColor: "rgba(15, 23, 42, 0.82)",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(16, 185, 129, 0.3)",
   },
   monitoringStatusText: {
-    color: "#94a3b8",
-    fontSize: 11,
-    fontStyle: "italic",
+    color: "#A7F3D0",
+    fontSize: 12,
+    fontWeight: "600",
   },
 });

@@ -12,7 +12,7 @@ export type AwarenessStatus = "INACTIVE" | "ACTIVE" | "PAUSED";
 export interface AwarenessConfig {
   /**
    * Interval in milliseconds between capture & inference cycles.
-   * Default: 1500 ms.
+   * Default: 2500 ms.
    */
   captureIntervalMs: number;
 

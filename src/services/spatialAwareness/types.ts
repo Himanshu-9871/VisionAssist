@@ -34,4 +34,6 @@ export interface SpatiallyAwareObject {
 export interface SpatialDescriptionResult {
   spatialObjects: SpatiallyAwareObject[];
   description: string;
+  hasHazards?: boolean;
+  hazardCount?: number;
 }

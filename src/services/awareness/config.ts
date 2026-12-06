@@ -11,8 +11,8 @@ export const MIN_CAPTURE_INTERVAL_MS = 500;
  * Default configuration for the Automatic Awareness Mode.
  */
 export const DEFAULT_AWARENESS_CONFIG: AwarenessConfig = {
-  // Capture interval initially ~1500ms for prototype testing
-  captureIntervalMs: 1500,
+  // Capture interval set to 2500ms (2.5s) for balanced responsiveness, speech pace & battery life
+  captureIntervalMs: 2500,
 
   // IoU threshold to correlate bounding boxes of the same class across frames
   iouMatchThreshold: 0.35,

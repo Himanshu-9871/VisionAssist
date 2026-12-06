@@ -2,11 +2,37 @@ import { Asset } from "expo-asset";
 import jpeg from "jpeg-js";
 import { Tensor } from "onnxruntime-react-native";
 import type { Detection } from "../../shared/types";
-import { getClassName } from "./cocoClasses";
+import { getClassName, isHazard } from "./cocoClasses";
 
 export const MODEL_INPUT_WIDTH = 640;
 export const MODEL_INPUT_HEIGHT = 640;
 export const DEFAULT_CONFIDENCE_THRESHOLD = 0.25;
+export const STAIRS_CONFIDENCE_THRESHOLD = 0.25;
+export const HAZARD_CONFIDENCE_THRESHOLD = 0.15;
+
+/**
+ * Resolves class-specific confidence thresholds.
+ * Road hazards use a calibrated 0.15 threshold for high recall while stairs and
+ * everyday objects use 0.25 to minimize false positives.
+ */
+export function getConfidenceThresholdForClass(
+  className: string,
+  userThreshold?: number
+): number {
+  if (
+    userThreshold !== undefined &&
+    userThreshold !== DEFAULT_CONFIDENCE_THRESHOLD
+  ) {
+    return userThreshold;
+  }
+  if (className === "stairs") {
+    return STAIRS_CONFIDENCE_THRESHOLD;
+  }
+  if (isHazard(className)) {
+    return HAZARD_CONFIDENCE_THRESHOLD;
+  }
+  return DEFAULT_CONFIDENCE_THRESHOLD;
+}
 
 export const VALUES_PER_DETECTION = 6;
 export const MAX_DETECTIONS_COUNT = 300;
@@ -170,7 +196,13 @@ export function parseDetections(
     const confidence = output[offset + 4];
     const classId = Math.round(output[offset + 5]);
 
-    if (!Number.isFinite(confidence) || confidence < confidenceThreshold) {
+    const className = getClassName(classId);
+    const minThreshold = getConfidenceThresholdForClass(
+      className,
+      confidenceThreshold
+    );
+
+    if (!Number.isFinite(confidence) || confidence < minThreshold) {
       continue;
     }
 

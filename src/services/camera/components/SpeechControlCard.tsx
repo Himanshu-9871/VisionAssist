@@ -1,72 +1,165 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   ActivityIndicator,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
+import { Ionicons } from "@expo/vector-icons";
 
 interface SpeechControlCardProps {
   descriptionText: string | null;
   statusText: string | null;
   isDetecting: boolean;
   isSpeaking: boolean;
+  hasHazards?: boolean;
+  bottomOffset?: number;
   onStopSpeech?: () => void;
   onReplaySpeech?: () => void;
 }
 
+const VoiceBar: React.FC<{ active: boolean; delayMs: number; color: string }> = ({
+  active,
+  delayMs,
+  color,
+}) => {
+  const height = useSharedValue(4);
+
+  useEffect(() => {
+    if (active) {
+      const timer = setTimeout(() => {
+        height.value = withRepeat(
+          withSequence(
+            withTiming(15, { duration: 240 }),
+            withTiming(5, { duration: 240 })
+          ),
+          -1,
+          true
+        );
+      }, delayMs);
+      return () => clearTimeout(timer);
+    }
+    height.value = withTiming(4, { duration: 150 });
+    return undefined;
+  }, [active, delayMs, height]);
+
+  const barStyle = useAnimatedStyle(() => ({
+    height: height.value,
+    backgroundColor: color,
+  }));
+
+  return <Animated.View style={[styles.voiceBar, barStyle]} />;
+};
+
 /**
- * Clean non-interactive live caption HUD overlay displaying spoken descriptions
- * and scanning status. Uses pointerEvents="none" so full-screen touch gestures
- * pass through unobstructed without button interference.
+ * High-contrast live caption HUD displaying spoken descriptions, animated speech waveform,
+ * hazard emphasis, and quick one-tap Silence / Replay controls.
  */
 export const SpeechControlCard: React.FC<SpeechControlCardProps> = ({
   descriptionText,
   statusText,
   isDetecting,
   isSpeaking,
+  hasHazards = false,
+  onStopSpeech,
+  onReplaySpeech,
 }) => {
   const isVisible = Boolean(descriptionText || statusText || isDetecting);
   if (!isVisible) return null;
 
+  const accentColor = hasHazards
+    ? "#EF4444"
+    : isSpeaking
+    ? "#10B981"
+    : isDetecting
+    ? "#38BDF8"
+    : "#60A5FA";
+
   return (
     <View
-      pointerEvents="none"
-      style={styles.descriptionCard}
+      pointerEvents="box-none"
+      style={[
+        styles.descriptionCard,
+        {
+          borderColor: hasHazards
+            ? "rgba(239, 68, 68, 0.72)"
+            : isSpeaking
+            ? "rgba(16, 185, 129, 0.58)"
+            : "rgba(56, 189, 248, 0.35)",
+        },
+      ]}
       accessibilityRole="text"
       accessibilityLiveRegion="polite"
     >
       <View style={styles.descriptionHeader}>
         <View style={styles.headerIndicatorRow}>
-          <View
-            style={[
-              styles.statusDot,
-              isDetecting
-                ? styles.statusDotDetecting
-                : isSpeaking
-                ? styles.statusDotSpeaking
-                : styles.statusDotReady,
-            ]}
-          />
-          <Text style={styles.descriptionLabel}>
+          {isSpeaking ? (
+            <View style={styles.waveform}>
+              <VoiceBar active={isSpeaking} delayMs={0} color={accentColor} />
+              <VoiceBar active={isSpeaking} delayMs={90} color={accentColor} />
+              <VoiceBar active={isSpeaking} delayMs={180} color={accentColor} />
+              <VoiceBar active={isSpeaking} delayMs={120} color={accentColor} />
+            </View>
+          ) : (
+            <View
+              style={[styles.statusDot, { backgroundColor: accentColor }]}
+            />
+          )}
+
+          <Text style={[styles.descriptionLabel, { color: hasHazards ? "#FCA5A5" : "#93C5FD" }]}>
             {isDetecting
-              ? "Scanning..."
+              ? "Analyzing Scene"
+              : hasHazards
+              ? "Hazard Alert"
               : isSpeaking
-              ? "Speaking"
-              : "Spoken Feedback"}
+              ? "Speaking Aloud"
+              : "Last Spoken"}
           </Text>
         </View>
 
-        <Text style={styles.gestureHintTag}>
-          {isSpeaking ? "Swipe ↓ to Silence" : "Swipe ↑ to Replay"}
-        </Text>
+        <View style={styles.headerActions}>
+          {isSpeaking && onStopSpeech ? (
+            <TouchableOpacity
+              style={[styles.miniActionBtn, styles.silenceBtn]}
+              onPress={onStopSpeech}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="Silence speech"
+            >
+              <Ionicons name="volume-mute" size={14} color="#FECACA" />
+              <Text style={styles.silenceBtnText}>Silence</Text>
+            </TouchableOpacity>
+          ) : (
+            descriptionText &&
+            onReplaySpeech && (
+              <TouchableOpacity
+                style={[styles.miniActionBtn, styles.replayBtn]}
+                onPress={onReplaySpeech}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="Replay last announcement"
+              >
+                <Ionicons name="volume-high" size={14} color="#BAE6FD" />
+                <Text style={styles.replayBtnText}>Replay</Text>
+              </TouchableOpacity>
+            )
+          )}
+        </View>
       </View>
 
       {isDetecting ? (
         <View style={styles.loadingRow}>
-          <ActivityIndicator size="small" color="#38bdf8" />
+          <ActivityIndicator size="small" color="#38BDF8" />
           <Text style={styles.statusText}>
-            {statusText ?? "Detecting & analyzing surroundings..."}
+            {statusText ?? "Detecting objects & analyzing surroundings..."}
           </Text>
         </View>
       ) : (
@@ -80,75 +173,96 @@ export const SpeechControlCard: React.FC<SpeechControlCardProps> = ({
 
 const styles = StyleSheet.create({
   descriptionCard: {
-    position: "absolute",
-    bottom: 82,
-    left: 16,
-    right: 16,
-    backgroundColor: "rgba(15, 23, 42, 0.92)",
-    borderRadius: 14,
+    marginHorizontal: 14,
+    backgroundColor: "rgba(8, 13, 26, 0.92)",
+    borderRadius: 18,
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderWidth: 1.5,
-    borderColor: "rgba(56, 189, 248, 0.35)",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    elevation: 6,
-    zIndex: 8,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.42,
+    shadowRadius: 10,
+    elevation: 10,
   },
   descriptionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 6,
+    marginBottom: 8,
   },
   headerIndicatorRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 8,
+  },
+  waveform: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2.5,
+    height: 16,
+  },
+  voiceBar: {
+    width: 3,
+    borderRadius: 2,
   },
   statusDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
   },
-  statusDotDetecting: {
-    backgroundColor: "#38bdf8",
-  },
-  statusDotSpeaking: {
-    backgroundColor: "#10b981",
-  },
-  statusDotReady: {
-    backgroundColor: "#94a3b8",
-  },
   descriptionLabel: {
-    color: "#93c5fd",
+    fontSize: 11,
+    fontWeight: "800",
+    textTransform: "uppercase",
+    letterSpacing: 0.9,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  miniActionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  silenceBtn: {
+    backgroundColor: "rgba(185, 28, 28, 0.35)",
+    borderColor: "rgba(248, 113, 113, 0.55)",
+  },
+  silenceBtnText: {
+    color: "#FECACA",
     fontSize: 11,
     fontWeight: "700",
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
   },
-  gestureHintTag: {
-    color: "#94a3b8",
-    fontSize: 10,
-    fontWeight: "500",
+  replayBtn: {
+    backgroundColor: "rgba(14, 116, 144, 0.35)",
+    borderColor: "rgba(56, 189, 248, 0.45)",
+  },
+  replayBtnText: {
+    color: "#BAE6FD",
+    fontSize: 11,
+    fontWeight: "700",
   },
   descriptionText: {
-    color: "#f8fafc",
-    fontSize: 14,
+    color: "#F8FAFC",
+    fontSize: 15,
     fontWeight: "600",
-    lineHeight: 20,
+    lineHeight: 22,
   },
   loadingRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 10,
     paddingVertical: 4,
   },
   statusText: {
-    color: "#94a3b8",
-    fontSize: 13,
-    fontStyle: "italic",
+    color: "#CBD5E1",
+    fontSize: 14,
+    fontWeight: "500",
   },
 });

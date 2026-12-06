@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import type { OnnxVerificationResult } from "../../onnx";
 
 interface OnnxDiagnosticsCardProps {
@@ -13,6 +14,7 @@ interface OnnxDiagnosticsCardProps {
   result: OnnxVerificationResult | null;
   isLoading: boolean;
   onRunTest: () => void;
+  onClose?: () => void;
 }
 
 /**
@@ -23,54 +25,76 @@ export const OnnxDiagnosticsCard: React.FC<OnnxDiagnosticsCardProps> = ({
   result,
   isLoading,
   onRunTest,
+  onClose,
 }) => {
   if (!visible) return null;
 
   return (
     <View style={styles.onnxCard}>
       <View style={styles.onnxHeader}>
-        <Text style={styles.onnxTitle}>ONNX Runtime Status</Text>
-        <TouchableOpacity
-          style={styles.onnxButton}
-          onPress={onRunTest}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <ActivityIndicator size="small" color="#fff" />
-          ) : (
-            <Text style={styles.onnxButtonText}>Run Test</Text>
+        <View style={styles.titleRow}>
+          <Ionicons name="hardware-chip-outline" size={18} color="#38BDF8" />
+          <Text style={styles.onnxTitle}>On-Device AI Diagnostics</Text>
+        </View>
+
+        <View style={styles.headerButtons}>
+          <TouchableOpacity
+            style={styles.onnxButton}
+            onPress={onRunTest}
+            disabled={isLoading}
+            accessibilityRole="button"
+            accessibilityLabel="Run ONNX runtime test"
+          >
+            {isLoading ? (
+              <ActivityIndicator size="small" color="#fff" />
+            ) : (
+              <Text style={styles.onnxButtonText}>Run Test</Text>
+            )}
+          </TouchableOpacity>
+
+          {onClose && (
+            <TouchableOpacity
+              style={styles.closeBtn}
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Close diagnostics"
+            >
+              <Ionicons name="close" size={18} color="#CBD5E1" />
+            </TouchableOpacity>
           )}
-        </TouchableOpacity>
+        </View>
       </View>
 
       {result && (
         <View style={styles.onnxDetails}>
-          <View
-            style={[
-              styles.badge,
-              result.success ? styles.badgeSuccess : styles.badgeError,
-            ]}
-          >
-            <Text style={styles.badgeText}>
-              {result.success ? "VERIFIED (OK)" : "FAILED"}
-            </Text>
+          <View style={styles.statusRow}>
+            <View
+              style={[
+                styles.badge,
+                result.success ? styles.badgeSuccess : styles.badgeError,
+              ]}
+            >
+              <Text style={styles.badgeText}>
+                {result.success ? "ONNX VERIFIED" : "FAILED"}
+              </Text>
+            </View>
+            {result.success && (
+              <Text style={styles.latencyText}>{result.latencyMs} ms</Text>
+            )}
           </View>
 
           {result.success ? (
             <>
               <Text style={styles.onnxText}>
-                Model:{" "}
-                <Text style={styles.boldText}>mul_1.onnx (Y = X * W)</Text>
+                Vision Model:{" "}
+                <Text style={styles.boldText}>YOLO26n (56 classes)</Text>
               </Text>
               <Text style={styles.onnxText}>
-                Latency:{" "}
-                <Text style={styles.boldText}>{result.latencyMs} ms</Text>
+                Smoke Check:{" "}
+                <Text style={styles.boldText}>mul_1.onnx (Y = X * W)</Text>
               </Text>
               <Text style={styles.onnxSubtext}>
-                In: [{result.input.join(", ")}]
-              </Text>
-              <Text style={styles.onnxSubtext}>
-                Out: [{result.output.join(", ")}]
+                In: [{result.input.join(", ")}] → Out: [{result.output.join(", ")}]
               </Text>
             </>
           ) : (
@@ -86,77 +110,108 @@ export const OnnxDiagnosticsCard: React.FC<OnnxDiagnosticsCardProps> = ({
 
 const styles = StyleSheet.create({
   onnxCard: {
-    position: "absolute",
-    top: 50,
-    left: 16,
-    right: 16,
-    backgroundColor: "rgba(18, 24, 38, 0.88)",
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.15)",
-    zIndex: 15,
+    backgroundColor: "rgba(15, 23, 42, 0.96)",
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: "rgba(56, 189, 248, 0.35)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.45,
+    shadowRadius: 14,
+    elevation: 15,
   },
   onnxHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: 8,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flex: 1,
   },
   onnxTitle: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "700",
+    color: "#F8FAFC",
+    fontSize: 15,
+    fontWeight: "800",
+  },
+  headerButtons: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   onnxButton: {
-    backgroundColor: "#2563eb",
+    backgroundColor: "#0284C7",
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-    minWidth: 75,
+    paddingVertical: 7,
+    borderRadius: 10,
+    minWidth: 76,
     alignItems: "center",
   },
   onnxButtonText: {
-    color: "#fff",
+    color: "#FFFFFF",
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "700",
+  },
+  closeBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "rgba(30, 41, 59, 0.9)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   onnxDetails: {
-    marginTop: 10,
-    gap: 3,
+    marginTop: 12,
+    gap: 4,
   },
-  badge: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
     marginBottom: 4,
   },
+  badge: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
   badgeSuccess: {
-    backgroundColor: "#16a34a",
+    backgroundColor: "#059669",
   },
   badgeError: {
-    backgroundColor: "#dc2626",
+    backgroundColor: "#DC2626",
   },
   badgeText: {
-    color: "#fff",
+    color: "#FFFFFF",
     fontSize: 11,
-    fontWeight: "bold",
+    fontWeight: "800",
+    letterSpacing: 0.4,
+  },
+  latencyText: {
+    color: "#34D399",
+    fontSize: 12,
+    fontWeight: "700",
   },
   onnxText: {
-    color: "#e2e8f0",
+    color: "#CBD5E1",
     fontSize: 13,
   },
   boldText: {
-    fontWeight: "bold",
-    color: "#fff",
+    fontWeight: "700",
+    color: "#F8FAFC",
   },
   onnxSubtext: {
-    color: "#94a3b8",
+    color: "#94A3B8",
     fontSize: 11,
     fontFamily: "monospace",
+    marginTop: 2,
   },
   errorText: {
-    color: "#f87171",
+    color: "#FCA5A5",
     fontSize: 12,
   },
 });

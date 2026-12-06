@@ -5,6 +5,7 @@ import {
   executeSingleShotScan,
   type CameraPreviewHandle,
 } from "../src/services/camera";
+import type { Detection } from "../src/services/objectDetection";
 import { speak, stopSpeech, isSpeaking } from "../src/services/tts";
 import { useAwarenessMode } from "../src/services/awareness";
 import { recognizeTextFromImage } from "../src/services/ocr";
@@ -17,10 +18,7 @@ import {
   triggerReplayHaptics,
   triggerHelpGuideHaptics,
 } from "../src/utils/haptics";
-import {
-  BlindGestureOverlay,
-  GESTURE_HELP_GUIDE_TEXT,
-} from "../src/services/gestures";
+import { GESTURE_HELP_GUIDE_TEXT } from "../src/services/gestures";
 
 /**
  * Main application coordinator screen.
@@ -44,6 +42,7 @@ function HomeScreen() {
   const [descriptionText, setDescriptionText] = useState<string | null>(null);
   const [statusText, setStatusText] = useState<string | null>(null);
   const [speakingActive, setSpeakingActive] = useState(false);
+  const [lastScanDetections, setLastScanDetections] = useState<Detection[]>([]);
 
   const cameraPreviewRef = useRef<CameraPreviewHandle>(null);
 
@@ -84,6 +83,9 @@ function HomeScreen() {
   const handleToggleVisionMode = async () => {
     const nextMode = visionMode === "OBJECTS" ? "TEXT" : "OBJECTS";
     setVisionMode(nextMode);
+    if (nextMode === "TEXT") {
+      setLastScanDetections([]);
+    }
     await triggerModeSwitchHaptics();
 
     const announcement =
@@ -123,6 +125,7 @@ function HomeScreen() {
       if (visionMode === "TEXT") {
         // --- OCR Text Reader Pipeline ---
         setStatusText("Reading text...");
+        setLastScanDetections([]);
         const ocrResult = await recognizeTextFromImage(imageUri);
         const spoken = ocrResult.spokenText;
 
@@ -139,12 +142,13 @@ function HomeScreen() {
       } else {
         // --- YOLO Object & Hazard Detection Pipeline ---
         setStatusText("Detecting objects & hazards...");
-        const { description, spatialResult } = await executeSingleShotScan(
+        const { description, detections, spatialResult } = await executeSingleShotScan(
           imageUri,
           width,
           height
         );
 
+        setLastScanDetections(detections);
         setDescriptionText(description);
         setStatusText(null);
 
@@ -261,42 +265,41 @@ function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <BlindGestureOverlay
-        currentMode={visionMode}
-        awarenessActive={awareness.status === "ACTIVE"}
-        onDoubleTap={handleDoubleTapScan}
-        onTwoFingerTap={handleToggleVisionMode}
-        onTwoFingerDoubleTap={handleTwoFingerHelp}
-        onLongPress={handleLongPressAwareness}
-        onSwipeDown={handleSwipeDownSilence}
-        onSwipeUp={handleSwipeUpReplay}
-      >
-        <CameraPreview
-          ref={cameraPreviewRef}
-          onDetect={handleDetectAndDescribe}
-          isDetecting={isDetecting}
-          buttonTitle={visionMode === "TEXT" ? "Read Text" : "Detect & Describe"}
-          descriptionText={descriptionText || awareness.lastAnnouncement}
-          statusText={statusText}
-          onStopSpeech={handleStopSpeech}
-          onReplaySpeech={handleReplaySpeech}
-          isSpeaking={speakingActive}
-          visionMode={visionMode}
-          onToggleVisionMode={handleToggleVisionMode}
-          // Automatic Awareness Mode Controls & State
-          awarenessStatus={awareness.status}
-          onStartAwareness={awareness.startAwareness}
-          onPauseAwareness={awareness.pauseAwareness}
-          onResumeAwareness={awareness.resumeAwareness}
-          onStopAwareness={awareness.stopAwareness}
-          isAwarenessProcessing={awareness.isProcessing}
-          lastAnnouncementText={awareness.lastAnnouncement}
-          latestDetections={awareness.latestDetections}
-          trackedObjectsCount={awareness.trackedObjects.length}
-          awarenessError={awareness.error?.message ?? null}
-          captureIntervalMs={awareness.captureIntervalMs}
-        />
-      </BlindGestureOverlay>
+      <CameraPreview
+        ref={cameraPreviewRef}
+        onDetect={handleDetectAndDescribe}
+        isDetecting={isDetecting}
+        buttonTitle={visionMode === "TEXT" ? "Read Text" : "Scan Scene"}
+        descriptionText={descriptionText || awareness.lastAnnouncement}
+        statusText={statusText}
+        onStopSpeech={handleStopSpeech}
+        onReplaySpeech={handleReplaySpeech}
+        isSpeaking={speakingActive}
+        visionMode={visionMode}
+        onToggleVisionMode={handleToggleVisionMode}
+        singleShotDetections={lastScanDetections}
+        gestureHandlers={{
+          onDoubleTap: handleDoubleTapScan,
+          onTwoFingerTap: handleToggleVisionMode,
+          onTwoFingerDoubleTap: handleTwoFingerHelp,
+          onLongPress: handleLongPressAwareness,
+          onSwipeDown: handleSwipeDownSilence,
+          onSwipeUp: handleSwipeUpReplay,
+        }}
+        onSpeakGestureGuide={handleTwoFingerHelp}
+        // Automatic Awareness Mode Controls & State
+        awarenessStatus={awareness.status}
+        onStartAwareness={awareness.startAwareness}
+        onPauseAwareness={awareness.pauseAwareness}
+        onResumeAwareness={awareness.resumeAwareness}
+        onStopAwareness={awareness.stopAwareness}
+        isAwarenessProcessing={awareness.isProcessing}
+        lastAnnouncementText={awareness.lastAnnouncement}
+        latestDetections={awareness.latestDetections}
+        trackedObjectsCount={awareness.trackedObjects.length}
+        awarenessError={awareness.error?.message ?? null}
+        captureIntervalMs={awareness.captureIntervalMs}
+      />
     </View>
   );
 }

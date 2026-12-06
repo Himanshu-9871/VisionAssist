@@ -1,6 +1,6 @@
 /**
- * Class labels for VisionAssist YOLO model (57 classes matching data.yaml).
- * Includes 50 standard everyday navigation objects and 7 critical urban accessibility hazards.
+ * Class labels for VisionAssist YOLO model (56 classes matching data.yaml).
+ * Includes 50 standard everyday navigation objects and 6 critical urban accessibility hazards.
  */
 export const COCO_CLASSES: readonly string[] = [
   "person",          // 0
@@ -53,14 +53,13 @@ export const COCO_CLASSES: readonly string[] = [
   "book",            // 47
   "clock",           // 48
   "vase",            // 49
-  // Urban Accessibility & Road Hazards (50-56)
+  // Urban Accessibility & Road Hazards (50-55)
   "pothole",         // 50
   "speed_breaker",   // 51
   "open_drain",      // 52
   "manhole",         // 53
   "stairs",          // 54
   "electric_pole",   // 55
-  "road_barrier",    // 56
 ] as const;
 
 export const MODEL_CLASSES = COCO_CLASSES;
@@ -75,7 +74,6 @@ export const HAZARD_CLASSES: ReadonlySet<string> = new Set([
   "manhole",
   "stairs",
   "electric_pole",
-  "road_barrier",
 ]);
 
 /**

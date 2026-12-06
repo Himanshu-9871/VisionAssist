@@ -3,7 +3,8 @@ import { Image } from "react-native";
 import type { Frame } from "../../shared/types";
 
 /**
- * Captures a single frame from the camera, returning the image URI and exact photo dimensions.
+ * Silently captures a single frame from the camera without shutter click sound,
+ * returning the image URI and exact photo dimensions.
  */
 export async function captureFrame(
   camera: CameraView
@@ -12,6 +13,7 @@ export async function captureFrame(
     const photo = await camera.takePictureAsync({
       quality: 0.7,
       skipProcessing: false,
+      shutterSound: false,
     });
 
     if (!photo) {

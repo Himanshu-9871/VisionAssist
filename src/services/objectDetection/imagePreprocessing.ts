@@ -7,12 +7,13 @@ import { getClassName, isHazard } from "./cocoClasses";
 export const MODEL_INPUT_WIDTH = 640;
 export const MODEL_INPUT_HEIGHT = 640;
 export const DEFAULT_CONFIDENCE_THRESHOLD = 0.25;
-export const STAIRS_CONFIDENCE_THRESHOLD = 0.035;
-export const HAZARD_CONFIDENCE_THRESHOLD = 0.08;
+export const STAIRS_CONFIDENCE_THRESHOLD = 0.25;
+export const HAZARD_CONFIDENCE_THRESHOLD = 0.15;
 
 /**
  * Resolves class-specific confidence thresholds.
- * Stairs and critical hazards have specialized thresholds to maximize detection recall.
+ * Road hazards use a calibrated 0.15 threshold for high recall while stairs and
+ * everyday objects use 0.25 to minimize false positives.
  */
 export function getConfidenceThresholdForClass(
   className: string,
